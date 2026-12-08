@@ -165,6 +165,7 @@ input.ok { border-color: var(--good); background: var(--good-soft); } input.no {
 .nav .grp { margin: 12px 4px 2px; padding: 4px 8px; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; font-weight: 700; border-radius: 6px; }
 .grp.q2, .gtag.q2 { background: var(--warn-soft); color: var(--warn); }
 .grp.q3, .gtag.q3 { background: var(--accent-soft); color: var(--accent); }
+.grp.p3, .gtag.p3 { background: var(--good-soft); color: var(--good); }
 .gtag { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: .78rem; font-weight: 700; margin-bottom: 6px; }
 
 /* typeset formulas (MathML) */
@@ -177,4 +178,8 @@ td.fx { overflow: visible; }
 
 /* screen panel */
 canvas.screen { display: block; width: 100%; max-width: 640px; height: auto; background: #000; border: 2px solid var(--line); border-radius: 6px; image-rendering: pixelated; }
+.shots { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.shots figure { margin: 0; flex: 0 1 300px; max-width: 100%; }
+.shots figcaption { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+.shots canvas.screen { max-width: 100%; }
 .opt-note { font-size: .85rem; }

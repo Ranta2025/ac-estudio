@@ -49,7 +49,7 @@
     { text: 'iret', prompt: 'sti / ____', answer: 'iret', why: 'Retorno de interrupción: restaura IP, CS y FLAGS y vuelve al programa principal.' }
   ];
   const B_BLANKS = [
-    { text: 'org 7C00h', prompt: '____', answer: 'org 7C00h', why: 'Dirección de carga del sector de arranque.' },
+    { text: 'org 7C00h', prompt: '____ 7C00h', answer: 'org 7C00h', why: 'Dirección de carga del sector de arranque.' },
     { text: 'mov [es:4*8], ax', prompt: '____  (después de mov ax, timer)', answer: 'mov [es:4*8], ax', why: 'Guarda el desplazamiento de la rutina «timer» en el vector 8 (4 × 8). El siguiente renglón guarda el segmento.' },
     { text: 'cmp dl, 18', prompt: 'cmp dl, ____', answer: '18', why: '18 interrupciones del temporizador ≈ 1 segundo (18.2 Hz).' },
     { text: 'mov ax, 0a000h', prompt: 'mov ax, ____', answer: '0a000h', why: 'Segmento de la memoria de video del modo gráfico 13h.' },

@@ -7,9 +7,11 @@
   const sim = UI.Sim();
   let pendingSim = null;
 
-  const GROUPS = { p2: '2da prueba · Interrupciones y video', q2: 'Pregunta 2 · Memoria y tiempos', q3: 'Pregunta 3 · Ensamblador' };
+  const GROUPS = { p3: '3ra prueba · Modo texto y gráfico', p2: '2da prueba · Interrupciones y video', q2: 'Pregunta 2 · Memoria y tiempos', q3: 'Pregunta 3 · Ensamblador' };
   const SECTIONS = [
     { id: 'map', icon: '🧭', title: 'La prueba', sub: 'Qué preguntan y cómo se responde', render: secMap },
+    { id: 'p3teo', group: 'p3', icon: '🖥', title: 'Teoría y resueltas', sub: 'Mover el puntero DI por la pantalla', render: secP3Teo },
+    { id: 'p3ej', group: 'p3', icon: '⌨', title: 'Ejercicios: escribe el código', sub: 'Programa completo, se corrige ejecutándolo', render: secP3Ej },
     { id: 'p2teo', group: 'p2', icon: '⏱', title: 'Teoría', sub: 'Interrupciones, temporizador, 32 bits, 13h', render: secP2Teo },
     { id: 'p2res', group: 'p2', icon: '✅', title: 'Pruebas resueltas', sub: 'Batería A y B (preguntas 2 y 3)', render: secP2Res },
     { id: 'p2ej', group: 'p2', icon: '🏋', title: 'Ejercicios', sub: 'Completar código, cálculos, teoría', render: secP2Ej },
@@ -78,6 +80,7 @@
      ===================================================================== */
   function secMap() {
     view.append(
+      callout('good', h('b', null, '¿Vienes por la 2da prueba parcial (interrupciones y video)? '), 'Está en el grupo de arriba: teoría, las baterías A y B resueltas (preguntas 2 y 3) y ejercicios con series. ', h('button', { class: 'btn sm', onclick: () => go('p2teo') }, 'Ir a la 2da prueba →')),
       callout('', h('b', null, 'Foco: la pregunta 3 (ensamblador). '), 'Revisé las 6 baterías (2023, 2024 y 2024-25, A y B). Las 6 repiten EXACTAMENTE el mismo molde: un «sector de arranque» en FASM que recorre un arreglo, filtra elementos con una comparación y guarda el resultado en otro arreglo. Cambian los datos y el criterio del filtro. Si dominas ese molde, dominas la pregunta.'),
       callout('good', h('b', null, 'La pregunta 2 (memoria y tiempos) también está: '), 'fórmulas, qué es cada dato, calculadora y ejercicios en la sección «Pregunta 2: memoria». ', h('button', { class: 'btn sm', onclick: () => go('ddr') }, 'Ir a la pregunta 2 →')),
       h('div', { class: 'card' }, h('h3', null, 'Las 6 pruebas de un vistazo'), h('div', { class: 'tscroll' }, h('table', null,
@@ -283,13 +286,14 @@
       if (e.kind === 'complete') {
         inner.append(P('Debe mostrar ', e.goal, '.'), h('h4', null, 'Respuestas'), h('table', null, h('thead', null, h('tr', null, ['Hueco', 'Respuesta', 'Por qué'].map(t => h('th', null, t)))), h('tbody', null, e.blanks.map(b => h('tr', null, h('td', null, C(b.prompt)), h('td', null, C(b.answer)), h('td', null, b.why))))),
           h('h4', null, 'Programa completo'), codeBlock(e.source), h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn primary', onclick: () => openSim(e.source, 'Batería ' + e.bat + ' · Pregunta 3', { timer: e.timer, demo: true, maxSteps: 3200 }) }, '▶ Ejecutar (temporizador, pila, pantalla)')));
-        if (e.bat === 'A') inner.append(callout('warn', 'En la hoja de la Batería A solo aparece «mov ax, ____» antes de «mov [es:4*8+2], cs». Escribe también «mov [es:4*8], ax»: sin guardar el desplazamiento la rutina no queda instalada.'));
+        if (e.bat === 'A') inner.append(callout('warn', 'En la hoja de la Batería A solo aparece «mov ax, ____» antes de «mov [es:4*8+2], cs» (confirmado con la foto: la línea del desplazamiento no está impresa). Escribe también «mov [es:4*8], ax»: sin guardar el desplazamiento la rutina no queda instalada.'));
       } else {
         const marks = new Set(); const ls = e.source.split('\n'); e.underlined.forEach(u => { const i = ls.findIndex((l, ix) => !marks.has(ix) && l.trim() === u); if (i >= 0) marks.add(i); });
         inner.append(codeBlock(e.source, { mark: marks }));
         e.scenarios.forEach(sc => { const r = Emu.runSource(e.source, { events: sc.events, maxSteps: 3000 }); inner.append(h('p', null, h('b', null, sc.label + ': '), 'atributo DH = ' + sc.attr + ' (' + ({ 1: 'azul', 2: 'verde', 4: 'rojo' }[sc.attr]) + ' sobre negro).'), UI.screenCanvas(Emu.screenAt(r.trace, r.trace.steps.length))); });
         inner.append(h('h4', null, 'Respuestas'), h('ul', null, h('li', null, h('b', null, 'a) Modo de video: '), 'modo texto 80×25 (mov ax,3 / int 10h).'), h('li', null, h('b', null, 'b) Dónde empieza: '), e.bat === 'A' ? 'di = 160*4+64 ⇒ fila 4, columna 32 (barra superior); la inferior en la fila 20.' : 'di = 160*20+64 ⇒ fila 20, columna 32 (y fila 4 por di-160*16).'), h('li', null, h('b', null, 'c) Qué se muestra: '), 'la letra «z» formando dos barras (filas 4 y 20, columnas 32–63) y dos diagonales (filas 5–19) con el atributo según la tecla.'), h('li', null, h('b', null, 'd) Subrayadas: '), e.underlined.join(' · '))));
       }
+      if (e.kind === 'complete' && e.bat === 'B') inner.append(callout('', 'La última línea en blanco de la columna central no lleva ninguna instrucción: es espaciado de la hoja. El ciclo ya está completo con el «add di, 4» impreso arriba de la columna derecha.'));
       det.append(inner); view.append(det);
     });
   }
@@ -300,7 +304,185 @@
       ['p2int', 'Interrupciones: teoría', 'Vectores, pila, IRET, EOI, STI/CLI, temporizador.'],
       ['p2vf', 'Verdadero / Falso', 'Interrupciones, temporizador, 32 bits y modo gráfico.'],
       ['p2txt', 'Video texto y teclado (no entra)', 'Incluido por si acaso: 160 bytes por fila, atributos, scan codes.', true]], 'p2cat',
-      callout('', 'Haz primero una serie de 10 de «Completar código» y otra de «Cálculos».')));
+      callout('', 'Haz primero una serie de 10 de «Completar código» y otra de «Cálculos».'),
+      callout('warn', 'La pregunta 1 (verdadero/falso) de esta prueba no está cubierta: en las fotos solo se lee el enunciado («justifique 5») pero no los casos. Mándame esa parte y la agrego.')));
+  }
+
+  /* =====================================================================
+     3RA PRUEBA: MODO TEXTO Y MODO GRÁFICO 13h (MOVER EL PUNTERO DI)
+     ===================================================================== */
+  const P3_COLORS = [
+    ['0', 'negro'], ['1', 'azul'], ['2', 'verde'], ['3', 'cian'], ['4', 'rojo'], ['5', 'magenta'], ['6', 'marrón'], ['7', 'gris claro'],
+    ['8', 'gris oscuro'], ['9', 'azul claro'], ['0Ah', 'verde claro'], ['0Bh', 'cian claro'], ['0Ch', 'rojo claro'], ['0Dh', 'magenta claro'], ['0Eh', 'amarillo'], ['0Fh', 'blanco']
+  ];
+  const p3row = (k, ...cells) => h('tr', null, h('th', { style: 'width:24%;vertical-align:top' }, k), ...cells.map(c => h('td', null, ...(Array.isArray(c) ? c : [c]))));
+  function p3dirRow(name, t, g, why) {
+    return h('tr', null, h('td', null, name), h('td', null, C(t)), h('td', null, C(g)), h('td', { class: 'small' }, why));
+  }
+
+  function secP3Teo() {
+    const Ex4 = window.Ex4;
+    const T1 = [
+      '; --- Línea recta en MODO TEXTO: 20 celdas hacia la derecha desde la fila 5, columna 10 ---',
+      'mov ax, 3',
+      'int 10h',
+      'mov ax, 0b800h',
+      'mov es, ax',
+      'mov di, 160*5+10*2      ; DI = fila × 160 + columna × 2',
+      'mov cx, 20              ; 20 celdas',
+      "mov al, '*'             ; AL = carácter, AH = atributo",
+      'mov ah, 0Eh             ; amarillo sobre negro',
+      '@@:',
+      'mov [es:di], ax         ; pinta la celda',
+      'add di, 2               ; una columna a la derecha',
+      'loop @b',
+      '',
+      '; --- La misma línea en MODO GRÁFICO 13h: 40 píxeles desde x = 160, y = 100 ---',
+      'mov ax, 13h',
+      'int 10h',
+      'mov ax, 0a000h',
+      'mov es, ax',
+      'mov di, 320*100+160     ; DI = y × 320 + x',
+      'mov cx, 40',
+      'mov al, 4               ; rojo',
+      '@@:',
+      'mov [es:di], al         ; 1 byte = 1 píxel',
+      'inc di                  ; un píxel a la derecha',
+      'loop @b'
+    ].join('\n');
+    const T2 = [
+      '; --- Dos tramos: 6 celdas a la derecha y luego 6 hacia abajo, sin dejar huecos ---',
+      'mov di, 160*10+20*2     ; empieza en la fila 10, columna 20',
+      "mov al, '#'",
+      'mov ah, 02h',
+      'mov cx, 6               ; tramo 1: derecha (+2)',
+      '@@:',
+      'mov [es:di], ax',
+      'add di, 2',
+      'loop @b',
+      '; OJO: al acabar el ciclo DI avanzó UNA VEZ de más (quedó en la celda siguiente a la última).',
+      '; Hay que volver a la última celda dibujada y bajar desde ahí: −2 + 160.',
+      'sub di, 2',
+      'add di, 160',
+      'mov cx, 6               ; tramo 2: abajo (+160)',
+      '@@:',
+      'mov [es:di], ax',
+      'add di, 160',
+      'loop @b'
+    ].join('\n');
+    const T3 = [
+      '; --- Rectángulo relleno de 10 columnas por 5 filas: dos ciclos anidados (CX dentro, DX fuera) ---',
+      'mov di, 160*8+30*2      ; esquina superior izquierda: fila 8, columna 30',
+      "mov al, '='",
+      'mov ah, 0Ah             ; verde claro',
+      'mov dx, 5               ; DX = filas (de CX ya se encarga LOOP)',
+      'fila:',
+      'mov cx, 10              ; CX = columnas de esta fila',
+      '@@:',
+      'mov [es:di], ax',
+      'add di, 2',
+      'loop @b',
+      'add di, 160-2*10        ; = 140: baja una fila y vuelve a la columna inicial',
+      'dec dx',
+      'jnz fila',
+      '',
+      '; En modo gráfico 13h el paso es 1 y el salto de fila es 320 − w:  add di, 320-10',
+      '; La cuenta general: tras escribir w puntos DI quedó w a la derecha ⇒ +fila − w.'
+    ].join('\n');
+    const q4lines = Ex4.EXAM_Q4.source.split('\n');
+    const q4mark = new Set(['mov ax, 13h', 'mov di, 320*100+160', 'mov cx, 3', 'mov [es:di+318], ebx', 'add di, 640'].map(t => q4lines.findIndex(l => l.trim() === t)).filter(i => i >= 0));
+    const r3 = Emu.runSource(Ex4.EXAM_Q3.source, { maxSteps: 3000 });
+    const r4 = Emu.runSource(Ex4.EXAM_Q4.source, { maxSteps: 3000 });
+
+    view.append(
+      callout('good', h('b', null, 'Lo que cambia respecto de la 1ra prueba: '), 'antes el programa guardaba los datos filtrados en OTRO arreglo de memoria; ahora escribe directamente en la memoria de video, y para eso hay que ir ', h('b', null, 'moviendo el puntero DI'), ' por la pantalla (derecha, izquierda, arriba, abajo y las cuatro diagonales). Los ciclos, CX, los saltos y la aritmética son los mismos de siempre: lo nuevo es la geometría de la pantalla.'),
+      h('h2', null, 'Los dos modos'),
+      card(h('div', { class: 'tscroll' }, h('table', null,
+        h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Modo texto 80 × 25'), h('th', null, 'Modo gráfico 13h (320 × 200)'))),
+        h('tbody', null,
+          p3row('Cómo se activa', C('mov ax, 3'), C('mov ax, 13h')),
+          p3row('', C('int 10h'), C('int 10h')),
+          p3row('Memoria de video', C('B800h'), C('A000h')),
+          p3row('Cómo se carga en ES', C('mov ax, 0b800h'), C('mov ax, 0a000h')),
+          p3row('Qué se ve', '80 columnas × 25 filas de caracteres', '320 × 200 píxeles, 256 colores'),
+          p3row('Qué ocupa cada punto', '2 bytes: carácter + atributo', '1 byte: el color del píxel'),
+          p3row('Cuánto mide una fila', '80 × 2 = 160 bytes', '320 bytes'),
+          p3row('Posición de un punto', C('DI = fila × 160 + columna × 2'), C('DI = y × 320 + x')),
+          p3row('Ejemplo', [C('fila 4, columna 32 ⇒ 160*4+32*2 = 704')], [C('x = 160, y = 100 ⇒ 320*100+160 = 32160')]),
+          p3row('Cómo se pinta', [C('mov [es:di], ax'), ' → AL = carácter, AH = atributo'], [C('mov [es:di], al'), ' (1 píxel) · ', C('mov [es:di], eax'), ' (4 píxeles de golpe)'])))),
+        h('p', { class: 'small muted' }, 'Las dos fórmulas son la misma idea: fila × tamaño_de_fila + columna × tamaño_de_celda. En modo texto la columna se multiplica por 2 porque cada celda ocupa dos bytes.')),
+      h('h2', null, 'Cuánto suma DI según la dirección'),
+      card(h('div', { class: 'tscroll' }, h('table', null,
+        h('thead', null, h('tr', null, h('th', null, 'Dirección'), h('th', null, 'Modo texto'), h('th', null, 'Modo gráfico 13h'), h('th', null, 'De dónde sale'))),
+        h('tbody', null,
+          p3dirRow('→ derecha', '+2', '+1', 'una columna: 2 bytes en texto, 1 píxel en gráfico'),
+          p3dirRow('← izquierda', '−2', '−1', 'lo mismo al revés'),
+          p3dirRow('↓ abajo', '+160', '+320', 'una fila completa: 80 × 2 · 320 × 1'),
+          p3dirRow('↑ arriba', '−160', '−320', 'una fila hacia arriba'),
+          p3dirRow('↘ abajo-derecha', '+162', '+321', '160 + 2 · 320 + 1'),
+          p3dirRow('↙ abajo-izquierda', '+158', '+319', '160 − 2 · 320 − 1'),
+          p3dirRow('↗ arriba-derecha', '−158', '−319', '−160 + 2 · −320 + 1'),
+          p3dirRow('↖ arriba-izquierda', '−162', '−321', '−160 − 2 · −320 − 1')))),
+        P('En el programa se escribe ', C('add di, n'), ' para sumar y ', C('sub di, n'), ' para restar (las diagonales «hacia arriba» se restan). Cada número es la suma de una parte de fila (160 / 320) y una parte de columna (2 / 1): el signo de cada parte es positivo si vas hacia abajo o a la derecha y negativo si vas hacia arriba o a la izquierda. Ejemplo: ', h('b', null, 'arriba-izquierda'), ' = −160 − 2 = ', C('sub di, 162'), '. Y al revés: ', h('b', null, 'abajo-derecha'), ' = +160 + 2 = ', C('add di, 162'), '.')),
+      h('h2', null, 'El atributo y los colores'),
+      card(P('En modo texto cada celda son dos bytes: ', C('mov [es:di], ax'), ' escribe AL (el carácter) y AH (el atributo). El atributo es una sola cifra hexadecimal ', h('b', null, 'FondoTexto'), ': los 4 bits altos son el color de FONDO y los 4 bits bajos el color del TEXTO.'),
+        h('ul', null,
+          h('li', null, C('0Eh'), ' = texto amarillo (E) sobre fondo negro (0).'),
+          h('li', null, C('1Eh'), ' = texto amarillo sobre fondo azul (1).'),
+          h('li', null, C('74h'), ' = texto rojo (4) sobre fondo gris claro (7).'),
+          h('li', null, 'Para pintar un ', h('b', null, 'bloque de color'), ' se escribe el carácter espacio (', C('mov al, 20h'), ') con el color de fondo en AH: por eso las franjas usan ', C('10h'), ' (fondo azul), ', C('20h'), ' (fondo verde) o ', C('40h'), ' (fondo rojo).')),
+        h('div', { class: 'tscroll' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Valor'), h('th', null, 'Color'), h('th', null, 'Valor'), h('th', null, 'Color'))),
+          h('tbody', null, [0, 1, 2, 3, 4, 5, 6, 7].map(i => h('tr', null, h('td', null, C(P3_COLORS[i][0])), h('td', null, P3_COLORS[i][1]), h('td', null, C(P3_COLORS[i + 8][0])), h('td', null, P3_COLORS[i + 8][1])))))),
+        P('En modo gráfico 13h cada byte es directamente el color del píxel, y los ', h('b', null, '16 primeros colores son los mismos'), ' de la tabla (paleta EGA). Del 16 en adelante la paleta VGA cambia, así que en la prueba casi siempre se usan 0 a 0Fh.')),
+      h('h2', null, 'Plantillas'),
+      P('Las tres plantillas son el esqueleto de casi cualquier ejercicio. Arriba va siempre la cabecera habitual (', C("format binary as 'img'"), ', ', C('org 7C00h'), ', ', C('mov ax, cs / mov ds, ax'), ') y abajo ', C('jmp $'), ', el relleno con ', C('times 510-($-$$) db 0'), ' y la firma ', C('dw 0AA55h'), '.'),
+      card(h('h3', null, '1 · Una línea (texto y gráfico)'), codeBlock(T1),
+        P('Es el mismo ciclo cambiando dos cosas: el paso de DI (', C('add di, 2'), ' ↔ ', C('inc di'), ') y la instrucción que pinta (', C('mov [es:di], ax'), ' ↔ ', C('mov [es:di], al'), '). Para una línea vertical se usa 160/320 en vez de 2/1, y para una diagonal 162/321 (o 158/319 si va hacia la izquierda).')),
+      card(h('h3', null, '2 · Camino de dos tramos (hay que re-apuntar DI)'), codeBlock(T2),
+        P('El error clásico: después de ', C('loop @b'), ' el puntero quedó en la celda ', h('b', null, 'siguiente'), ' a la última dibujada, porque el ', C('add di, 2'), ' se ejecutó también en la última vuelta. Por eso hay que deshacer ese avance (', C('sub di, 2'), ') y sumar el nuevo paso (', C('add di, 160'), '). También vale volver a calcular DI con una expresión nueva (', C('mov di, 160*11+25*2'), '), pero cuesta más escribirlo.')),
+      card(h('h3', null, '3 · Rectángulo relleno (dos ciclos anidados)'), codeBlock(T3),
+        P('LOOP siempre gasta CX, así que el contador de filas tiene que ir en otro registro: DX es el habitual. Al terminar una fila, DI está w puntos a la derecha del inicio de esa fila; para bajar una fila y volver a la misma columna se suma ', C('fila − w'), ' (texto: ', C('160 − 2w'), '; gráfico: ', C('320 − w'), ').')),
+      h('h2', null, 'Pregunta 3 de la prueba (resuelta)'),
+      card(h('div', { class: 'callout' }, h('b', null, '3. '), 'Se tiene el arreglo ', C('num db 3,4,8,7,2,6,1,5'), '. Efectúe el traceo y responda: ¿qué se muestra en pantalla? Los elementos se muestran en diagonal hacia arriba y a la izquierda, empezando en la columna 37 y fila 12; los impares en azul y los pares en verde.'),
+        codeBlock(Ex4.EXAM_Q3.source),
+        UI.screenCanvas(Emu.screenAt(r3.trace, r3.trace.steps.length)),
+        h('div', { class: 'row', style: 'margin:10px 0' }, h('button', { class: 'btn primary', onclick: () => openSim(Ex4.EXAM_Q3.source, 'Pregunta 3 · diagonal', { maxSteps: 3000 }) }, '▶ Ver en el simulador')),
+        h('h3', null, 'Respuesta y puntos clave'),
+        h('ul', null,
+          h('li', null, h('b', null, 'Dónde empieza: '), C('mov di, 160*12+37*2'), ' = fila 12, columna 37: primero va la FILA (12) por 160 y después la COLUMNA (37) por 2.'),
+          h('li', null, h('b', null, 'Qué paso usa: '), C('sub di, 162'), ' = ', C('−160'), ' (una fila hacia arriba) ', C('−2'), ' (una columna a la izquierda): la diagonal arriba-izquierda. 8 vueltas lo dejan en la fila 5, columna 30.'),
+          h('li', null, h('b', null, 'Por qué ', C('jc otro'), ' deja el azul: '), C('shr al, 1'), ' mueve el bit 0 a CF, así que CF = 1 significa IMPAR; el salto se salta el ', C('mov ah, 02h'), ' (verde) y conserva AH = 01h (azul). Los pares no saltan y quedan en verde.'),
+          h('li', null, h('b', null, 'Por qué ', C('add al, 30h'), ': '), 'convierte el número en su carácter ASCII (3 → 33h = \'3\'). Sin eso se escribiría el byte 3, que no es un dígito.'),
+          h('li', null, h('b', null, 'Resultado: '), 'de la fila 12 a la 5 se lee ', C('3'), ' (azul), ', C('4'), ' (verde), ', C('8'), ' (verde), ', C('7'), ' (azul), ', C('2'), ' (verde), ', C('6'), ' (verde), ', C('1'), ' (azul), ', C('5'), ' (azul) — en diagonal hacia arriba y a la izquierda, como en la imagen.'))),
+      h('h2', null, 'Pregunta 4 (traceo, resuelta)'),
+      card(h('div', { class: 'callout' }, h('b', null, '4. '), 'Dado el siguiente programa, ¿qué se muestra en pantalla? ¿A partir de qué posición? ¿Cuántas veces se repite el patrón? Explique las instrucciones subrayadas.'),
+        codeBlock(Ex4.EXAM_Q4.source, { mark: q4mark }),
+        h('p', { class: 'small muted' }, 'Las líneas subrayadas son las que pide explicar el apartado d).'),
+        UI.screenCanvas(Emu.screenAt(r4.trace, r4.trace.steps.length)),
+        h('div', { class: 'row', style: 'margin:10px 0' }, h('button', { class: 'btn primary', onclick: () => openSim(Ex4.EXAM_Q4.source, 'Pregunta 4 · patrón de píxeles', { maxSteps: 3000 }) }, '▶ Ver en el simulador')),
+        h('h3', null, 'Respuestas'),
+        h('ul', null,
+          h('li', null, h('b', null, 'a) Modo de video: '), 'gráfico 13h (', C('mov ax, 13h'), ' / ', C('int 10h'), '): 320 × 200, 1 byte por píxel, memoria en A000h.'),
+          h('li', null, h('b', null, 'b) Dónde empieza: '), C('mov di, 320*100+160'), ' ⇒ columna x = 160, fila y = 100 (centro de la pantalla).'),
+          h('li', null, h('b', null, 'c) Qué se ve: '), 'tres repeticiones del mismo patrón. En la fila y escribe ', C('01010101h'), ' = 4 bytes 01h ⇒ 4 píxeles azules en x = 160, 161, 162, 163. En la fila siguiente (', C('y+1'), ') escribe dos bloques: ', C('04040202h'), ' en ', C('[es:di+318]'), ' ⇒ bytes 02h, 02h, 04h, 04h (por little-endian) en x = 158, 159, 160, 161 ⇒ dos verdes y dos rojos; y ', C('02020404h'), ' en ', C('[es:di+322]'), ' ⇒ bytes 04h, 04h, 02h, 02h en x = 162, 163, 164, 165 ⇒ dos rojos y dos verdes. Cada repetición baja 2 filas (', C('add di, 640'), ' = 2 × 320): filas 100-101, 102-103 y 104-105.'),
+          h('li', null, h('b', null, 'd) Subrayadas: '), C('mov ax, 13h'), ' fija el modo gráfico · ', C('mov di, 320*100+160'), ' pone el puntero en la posición inicial (y = 100, x = 160) · ', C('mov cx, 3'), ' es la cantidad de veces que se repite el patrón · ', C('mov [es:di+318], ebx'), ' pinta 4 píxeles (32 bits) en la fila siguiente, empezando 2 píxeles a la izquierda de la columna inicial (320 − 2 = 318) · ', C('add di, 640'), ' baja el puntero dos filas (2 × 320).')),
+        callout('', h('b', null, 'Truco para no equivocarse con el orden de los bytes: '), 'un registro de 32 bits se guarda en memoria al revés (little-endian). ', C('04040202h'), ' deja en memoria 02h 02h 04h 04h, no 04h 04h 02h 02h. Por eso ', C('mov [es:di+318], ebx'), ' empieza con dos píxeles verdes y sigue con dos rojos.')),
+      h('div', { class: 'row', style: 'margin:16px 0' }, h('button', { class: 'btn primary', onclick: () => go('p3ej') }, 'Ir a los ejercicios: escribe el programa completo →'), h('button', { class: 'btn', onclick: () => go('sim') }, 'Abrir el simulador')));
+  }
+
+  function secP3Ej() {
+    view.append(practiceBlock([
+      ['v4move', 'Mover el puntero: líneas y diagonales', 'Una línea recta u oblicua de N celdas (texto) o píxeles (gráfico) desde una posición dada: solo cambia el paso que se suma a DI.'],
+      ['v4path', 'Caminos de dos tramos', 'Hay que re-apuntar DI entre los tramos: después del primer LOOP el puntero quedó una posición de más.'],
+      ['v4arr', 'Recorrer un arreglo (como la pregunta 3)', 'paridad / umbral / valor-color'],
+      ['v4rect', 'Rectángulos, marcos, escaleras y franjas', 'Ciclos anidados.'],
+      ['v4color', 'Colores que cambian al moverse', 'Cadenas con atributos; xor/inc del color.'],
+      ['v4text', 'Solo modo texto (mezcla)', 'Cualquiera de las familias, siempre en modo texto 80 × 25 con B800h.', true],
+      ['v4gfx', 'Solo modo gráfico 13h (mezcla)', 'Cualquiera de las familias, siempre en modo gráfico 320 × 200 con A000h.', true]
+    ], 'p3cat', h('div', null,
+      callout('', h('b', null, 'Aquí no hay que completar huecos: '), 'escribes el ', h('b', null, 'programa completo'), ' y la página lo corrige ejecutándolo en el emulador y comparando la pantalla final, así que cualquier solución correcta vale (no tiene que ser la misma que la de referencia). La habilidad que se entrena es siempre la misma: decidir ', h('b', null, 'cuánto sumarle a DI'), ' en cada dirección y no perder la cuenta al cambiar de tramo o de fila.'),
+      callout('good', h('b', null, 'Orden recomendado: '), 'empieza con «Mover el puntero» en modo texto y luego en modo gráfico (misma idea, dos cuentas distintas), sigue con caminos y rectángulos, y termina con una ', h('b', null, 'serie de 10 en «🎲 Mezcla»'), ' para acostumbrarte a que el enunciado no te avise de qué tipo de programa es.'),
+      callout('warn', h('b', null, 'Recuerda: '), 'el simulador (y por lo tanto la corrección) no soporta ', C('push/pop'), ', ', C('call/ret'), ', ', C('mul/div'), ', ', C('rep'), ' ni instrucciones de cadena como ', C('lodsb'), ' o ', C('stosb'), ': usa ', C('mov al, [si]'), ', ', C('mov [es:di], ax'), ' e ', C('inc si'), '.'))));
   }
 
   function memDecoder() {

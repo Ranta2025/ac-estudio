@@ -473,6 +473,37 @@
       };
       actions.append(h('button', { class: 'btn primary', onclick: check }, 'Comprobar'));
       if (ex.hint) { const hb = h('div', { class: 'callout hint', hidden: true }, '💡 ' + ex.hint); actions.append(h('button', { class: 'btn', onclick: () => { hb.hidden = !hb.hidden; } }, 'Pista')); card.append(hb); }
+    } else if (ex.type === 'program') {
+      // Type-the-whole-program exercise: graded by running it in the emulator and comparing the final screen.
+      const note = h('p', { class: 'small muted', style: 'margin-bottom:8px' }, 'Escribe el programa completo. Se corrige ejecutándolo en el emulador y comparando la pantalla final (cualquier solución correcta vale). El simulador no soporta push/pop, call/ret, mul/div, rep ni instrucciones de cadena.');
+      const cheat = h('details', { class: 'callout' }, h('summary', null, '📋 Chuleta: modo, direcciones y colores'), h('ul', { style: 'margin:6px 0 0' }, (ex.cheat || []).map(t => h('li', null, t))));
+      const ta = h('textarea', { class: 'src', style: 'min-height:340px', spellcheck: 'false', 'aria-label': 'Tu programa' });
+      ta.value = ex.skeleton || '';
+      ta.addEventListener('keydown', ev => { if (ev.key === 'Tab') { ev.preventDefault(); const s = ta.selectionStart; ta.setRangeText('    ', s, ta.selectionEnd, 'end'); } });
+      const shots = list => h('div', { class: 'shots' }, list.filter(Boolean).map(([cap, sc]) => h('figure', null, screenCanvas(sc), h('figcaption', null, cap))));
+      const diffList = d => (!d || !d.list.length) ? null : h('div', null,
+        h('ul', { style: 'margin:6px 0' }, d.list.map(x => h('li', null, ex.mode === 'text'
+          ? 'columna ' + x.c + ', fila ' + x.r + ' (DI = ' + x.di + '): esperado ' + x.exp + ' · obtuvo ' + x.got
+          : 'x=' + x.c + ', y=' + x.r + ' (DI = ' + x.di + '): esperado ' + x.exp + ' · obtuvo ' + x.got))),
+        d.total > d.list.length ? h('p', { class: 'small muted' }, '… y ' + (d.total - d.list.length) + ' más') : null);
+      const check = () => {
+        const res = ex.grade(ta.value);
+        if (res.ok) { record(true); feedback(true, res.msg, shots([['Esperado', ex.expected]])); return; }
+        feedback(false, res.msg, h('div', null, shots([['Esperado', ex.expected], res.screen ? ['Tu resultado', res.screen] : null, res.diffScreen ? ['Diferencias (rojo = distinto, verde = bien)', res.diffScreen] : null]), diffList(res.diff)));
+      };
+      const showSolution = () => {
+        record(false);
+        out.innerHTML = '';
+        out.append(h('div', { class: 'card', style: 'margin-top:10px' }, h('b', null, 'Solución de referencia. '), 'Cualquier programa que deje la misma pantalla final también vale.',
+          codeBlock(ex.solution), shots([['Esperado', ex.expected]]),
+          h('div', { class: 'row', style: 'margin-top:8px' }, solutionBar(ex.solution, 'Solución'))));
+      };
+      card.append(note, cheat, ta);
+      actions.append(h('button', { class: 'btn primary', onclick: check }, 'Comprobar'));
+      if (ex.hint) { const hb = h('div', { class: 'callout hint', hidden: true }, '💡 ' + ex.hint); actions.append(h('button', { class: 'btn', onclick: () => { hb.hidden = !hb.hidden; } }, 'Pista')); card.append(hb); }
+      if (hooks.openSim) actions.append(h('button', { class: 'btn', onclick: () => hooks.openSim(ta.value, 'Mi programa', { maxSteps: 60000 }) }, 'Probar en el simulador'));
+      actions.append(h('button', { class: 'btn', onclick: showSolution }, 'Ver solución'));
+      actions.append(h('button', { class: 'btn', onclick: () => { ta.value = ex.skeleton || ''; } }, 'Restaurar plantilla'));
     }
     if (hooks.onNext) actions.append(h('button', { class: 'btn', onclick: () => hooks.onNext() }, hooks.nextLabel || 'Siguiente ejercicio →'));
     card.append(actions, out);
